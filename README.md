@@ -1,9 +1,12 @@
-# DeepSeek V4.1 Flash 1214 on 4x RTX PRO 6000 Blackwell Max-Q with NVIDIA Hyperflare: 4,861 tok/s at C=64, 699 tok/s at 32K ctx, 693 tok/s at 128K ctx
+# DeepSeek V4.1 Flash 1214 on 4x RTX PRO 6000 Blackwell Max-Q with NVIDIA Hyperflare: 4,921 tok/s at C=64, 846 tok/s at C=1, flat 693 tok/s at 128K ctx
 
 Running [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) on four PCIe 5.0 RTX PRO 6000 Blackwell Max-Q cards (stock 325 W power cap, no NVLink) with **NVIDIA Hyperflare ("Flare")** and our self-compiled, Ed25519-signed **`gb202-tp4` SM120 core** ([`PureTensorAI/DeepSeek-V4.1-Flash-1214-FLARE`](https://huggingface.co/PureTensorAI/DeepSeek-V4.1-Flash-1214-FLARE)) reaches:
 
-- **Production stock clocks (`+0 / +0 MHz`, auto fans, `-13G` per-GPU reserve):** **4,666 tok/s** at 64 concurrent agents (`c64`), **691 to 701 tok/s** single agent (`c1`), **621 tok/s** at 32K context, **614 tok/s** at 129K context (**60.8K tok/s** cold prefill, 2.12 s TTFT), **63.0K tok/s** cold prefill at 145K tokens, **742 tok/s** sustained (**789 tok/s** 1 s peak) on a 48K-token live coding task, and **5.24M VRAM KV tokens** (keeping 13 GiB/GPU free for co-resident services).
-- **Tuned scheduler + stepped NVML clock offsets (`+400 core / +3000 mem`, 325 W stock power cap, `-2G` reserve, 100% fans, 0 Xids):** **4,861 tok/s** at `c64` (70,400 tokens in 14.5 s), **715 tok/s** at `c1` (1.5 s), **699 tok/s** at 32K context (**64.9K tok/s** prefill, 0.50 s TTFT), **693 tok/s** at 129K context (**64.0K tok/s** prefill, 2.01 s TTFT), **67.1K tok/s** cold prefill at 145K tokens, **825 tok/s** 1 s peak on a 48K live coding task, and **18.52M VRAM KV tokens**.
+- **Verified `benchmaxxing.io` runs (`bmx-suite-1`, `-13G` / 5.24M VRAM KV, RAM Engram, 64 GiB host prefix cache):**
+  - **Production stock clocks (`+0 / +0 MHz`, auto fans):** [`7bdbujvvpsHc`](https://benchmaxxing.io/run/7bdbujvvpsHc) -> **4,611 tok/s** at `c64`, **686 tok/s** at `c1`, **2,047** at `c8`, **2,799** at `c16`, **3,741** at `c32`, **801** at `ctx32k`, **265** at `ctx128k`.
+  - **Tuned + stepped NVML clock offsets (`+400 core / +3000 mem`, 325 W stock cap, 100% fans, 0 Xids):** [`go69MTHAPZpt`](https://benchmaxxing.io/run/go69MTHAPZpt) -> **4,921 tok/s** at `c64` (70,400 tokens in 14.3 s), **846 tok/s** at `c1` (1,100 tokens in 1.3 s), **2,138** at `c8`, **2,923** at `c16`, **3,885** at `c32`, **816** at `ctx32k`, **307** at `ctx128k`.
+- **Single-stream long-context scaling (`lmx_bench`, median of 5, `--no-think`):** completely flat from 217 tokens to 129K tokens (**608 -> 621 -> 614 tok/s** stock, **60.8K tok/s** cold prefill; **669 -> 699 -> 693 tok/s** OC, **64.0K tok/s** cold prefill), plus **63.0K / 67.1K tok/s** cold prefill at 145K tokens and **742 tok/s** sustained (**825 tok/s** 1 s peak OC) on a 48K live coding task.
+- **Concurrent 128K cold-prefill TTFT (stock clocks, exact 131,075 prompt tokens, 0% prefix reuse, 0 errors, 0 Xids):** p95 scales cleanly from **2.17 s** (`c=1`) -> **4.42 s** (`c=2`) -> **8.93 s** (`c=4`) -> **17.71 s** (`c=8`) -> **35.24 s** (`c=16`) -> **71.56 s** (`c=32`) at **51.6K to 57.5K tok/s** aggregate prefill; warm multi-turn 128K follow-ups hit **56 ms TTFT** from VRAM prefix cache.
 
 We compiled and autotuned the `gb202-tp4` SM120 core ourselves directly from DeepSeek's official `1214` release using NVIDIA's open-source [hyperflare-inference](https://github.com/NVIDIA/hyperflare-inference) and [hyperflare-recipes](https://github.com/NVIDIA/hyperflare-recipes) (Ignition AOT compiler), autotuning all 2,281 SM120 kernels (22,904 candidates measured, 0 rejected) and capturing all 144 CUDA graphs per rank (576 total). Warm thanks to **DeepSeek** for releasing the MIT-licensed `DeepSeek-V4.1-Flash-1214` weights and to **NVIDIA** for building and open-sourcing Hyperflare and Ignition.
 
@@ -29,15 +32,32 @@ All benchmarks below were measured on an isolated loopback port (zero background
 
 ### Concurrent & Real-Codebase Suite (`bmx-suite-1`, T=0.01)
 
-| Scene | Production Stock (`alpha=1.0`, `ew=0.05`, `-13G`) | Production Stock (`alpha=0.35`, `ew=0`, `-13G`) | Tuned + NVML OC (`+400 / +3000`, `-2G`, 325 W cap) |
-| - | -: | -: | -: |
-| **`c1`** (1 agent, 1,100 tok) | **701 tok/s** (1.6 s) | **691 tok/s** (1.6 s) | **715 tok/s** (1.5 s) |
-| **`c8`** (8 agents, 8,800 tok) | **1,823 tok/s** (4.8 s) | **1,825 tok/s** (4.8 s) | **1,910 tok/s** (4.6 s) |
-| **`c16`** (16 agents, 17,600 tok) | **2,598 tok/s** (6.8 s) | **2,619 tok/s** (6.7 s) | **2,695 tok/s** (6.5 s) |
-| **`c32`** (32 agents, 35,200 tok) | **3,741 tok/s** (9.4 s) | **3,706 tok/s** (9.5 s) | **3,822 tok/s** (9.2 s) |
-| **`c64`** (64 agents, 70,400 tok) | **4,650 tok/s** (15.1 s) | **4,666 tok/s** (15.1 s) | **4,861 tok/s** (14.5 s) |
-| **`ctx32k`** (16 x 32K ctx) | **864 tok/s** (16.7 s) | **841 tok/s** (17.1 s) | **882 tok/s** (16.3 s) |
-| **`ctx128k`** (1 x 125K ctx) | **286 tok/s** (4.6 s) | **288 tok/s** (5.2 s) | **311 tok/s** (4.7 s) |
+Public verified run pages on [benchmaxxing.io](https://benchmaxxing.io) (`--memory-limit=-13G`, 5.24M VRAM KV, RAM Engram, 64 GiB host prefix cache):
+
+| Scene | Verified Stock ([`7bdbujvvpsHc`](https://benchmaxxing.io/run/7bdbujvvpsHc)) | Verified Tuned + NVML OC ([`go69MTHAPZpt`](https://benchmaxxing.io/run/go69MTHAPZpt)) | Isolated Local Stock (`alpha=0.35`, `-13G`) | Isolated Local OC (`+400/+3000`, `-2G`, 18.52M KV) |
+| - | -: | -: | -: | -: |
+| **`c1`** (1 agent, 1,100 tok) | **686 tok/s** (1.6 s) | **846 tok/s** (1.3 s) | 691 tok/s | 715 tok/s |
+| **`c8`** (8 agents, 8,800 tok) | **2,047 tok/s** (4.3 s) | **2,138 tok/s** (4.1 s) | 1,825 tok/s | 1,910 tok/s |
+| **`c16`** (16 agents, 17,600 tok) | **2,799 tok/s** (6.3 s) | **2,923 tok/s** (6.0 s) | 2,619 tok/s | 2,695 tok/s |
+| **`c32`** (32 agents, 35,200 tok) | **3,741 tok/s** (9.4 s) | **3,885 tok/s** (9.1 s) | 3,706 tok/s | 3,822 tok/s |
+| **`c64`** (64 agents, 70,400 tok) | **4,611 tok/s** (15.3 s) | **4,921 tok/s** (14.3 s) | 4,666 tok/s | 4,861 tok/s |
+| **`ctx32k`** (16 x 32K ctx) | **801 tok/s** (18.0 s) | **816 tok/s** (17.6 s) | 841 tok/s | 882 tok/s |
+| **`ctx128k`** (1 x 125K ctx) | **265 tok/s** (4.9 s) | **307 tok/s** (4.9 s) | 288 tok/s | 311 tok/s |
+
+### Concurrent 128K Cold-Prefill TTFT (Stock Clocks, 131,075 Prompt Tokens, 0% Prefix Reuse)
+
+Measured on isolated loopback (`--memory-limit=82G`, 5.37M VRAM KV tokens, stock `+0/+0 MHz`, 325 W cap, closed-loop worker concurrency `c`, `max_tokens=128`, 0 errors, 0 Xids):
+
+| Concurrency (`c`) | Requests (`N`) | TTFT p50 | TTFT p95 | TTFT max | Aggregate Prefill |
+| -: | -: | -: | -: | -: | -: |
+| 1 | 20 | 2.15 s | **2.17 s** | 2.17 s | 51.6K tok/s |
+| 2 | 20 | 3.82 s | **4.42 s** | 4.46 s | 52.3K tok/s |
+| 4 | 20 | 7.80 s | **8.93 s** | 9.08 s | 53.6K tok/s |
+| 8 | 24 | 16.13 s | **17.71 s** | 18.12 s | 55.3K tok/s |
+| 16 | 32 | 33.13 s | **35.24 s** | 35.78 s | 56.9K tok/s |
+| 32 | 32 | 65.91 s | **71.56 s** | 72.49 s | 57.5K tok/s |
+
+Warm multi-turn 128K follow-ups (130,992 / 131,004 cached tokens in VRAM) hit **56 ms TTFT**. Note: aggregate prefill scales from 51.6K to 57.5K tok/s (~24 to 26 cold 128K requests/min across the box), keeping p95/p50 tightly bounded (1.06x to 1.15x) with zero tail blowup up to `c=32`.
 
 ### Single-Stream Long-Context Scaling (`lmx_bench.py`, median of 5 runs, `--no-think`)
 
@@ -97,6 +117,7 @@ Workstation hardware: AMD Ryzen Threadripper PRO 9975WX (32 cores), 512 GiB DDR5
 3. **Serve production at stock clocks (`+0 / +0 MHz`, auto fans).** The `+400 / +3000` run is a benchmark configuration with GPU fans at 100%, reset immediately afterward.
 4. **Never combine `nvidia-smi -lgc` minimum-clock locks with positive NVML core V/F offsets.** Stacking `-lgc` on top of positive core offsets can halt GPU 0's PMU (`NVRM: Xid 62`) on a desktop-hosting card and require a cold power cycle. Use `oc.py` alone, step smoothly, verify 0 Xids in `dmesg`, and reset on exit.
 5. **Temperature 0 is clamped to `0.01`**, so outputs are near-greedy rather than bit-deterministic.
+6. **Co-resident VRAM limit trap:** `--memory-limit=-13G` reserves 13 GiB of *remaining* free VRAM, so restarting Flare while another resident process (e.g. a 10.8 GiB/card embedding pool) is already loaded leaves less than the 76.08 GiB static footprint and fails startup. Use an occupied-size cap (`--memory-limit=82G`, giving 5.37M VRAM KV tokens) on shared GPUs so start/restart order never fails. Also keep the default `--scheduler-checkpoint-extra-work-fraction 0.05` in production; setting `0` disables intermediate prefix checkpoints for only ~0.3% throughput gain on cold batches.
 
 ## Files
 

@@ -34,6 +34,32 @@
     "cold_boot_s_main_ram_engram_64g_prefix": 27.8
   },
   "bmx_suite_1": {
+    "benchmaxxing_verified_stock_minus13g": {
+      "run_id": "7bdbujvvpsHc",
+      "url": "https://benchmaxxing.io/run/7bdbujvvpsHc",
+      "verified": true,
+      "clocks": "+0/+0 MHz, auto fans, 325 W, lmx-perf CPU governor",
+      "c1_tps": 686,
+      "c8_tps": 2047,
+      "c16_tps": 2799,
+      "c32_tps": 3741,
+      "c64_tps": 4611,
+      "ctx32k_tps": 801,
+      "ctx128k_tps": 265
+    },
+    "benchmaxxing_verified_oc_400_3000_minus13g": {
+      "run_id": "go69MTHAPZpt",
+      "url": "https://benchmaxxing.io/run/go69MTHAPZpt",
+      "verified": true,
+      "clocks": "+400 core / +3000 mem MHz, 100% fans, 325 W stock cap, 0 Xids, lmx-perf CPU governor",
+      "c1_tps": 846,
+      "c8_tps": 2138,
+      "c16_tps": 2923,
+      "c32_tps": 3885,
+      "c64_tps": 4921,
+      "ctx32k_tps": 816,
+      "ctx128k_tps": 307
+    },
     "prod_stock_a35_bal_ew0_minus13g": {
       "clocks": "+0/+0 MHz, auto fans, 325 W",
       "c1_tps": 691,
@@ -63,6 +89,19 @@
       "c64_tps": 4861,
       "ctx32k_tps": 882,
       "ctx128k_tps": 311
+    }
+  },
+  "concurrent_128k_cold_ttft_stock_82g": {
+    "clocks": "+0/+0 MHz, auto fans, 325 W, --memory-limit=82G (5.37M VRAM KV), 0% prefix reuse, max_tokens=128, 0 errors, 0 Xids",
+    "multi_turn_warm_128k_ttft_ms": 56,
+    "multi_turn_warm_cached_tokens": 130992,
+    "cells": {
+      "c1": {"n": 20, "prompt_tokens_mean": 131078, "ttft_p50_s": 2.15, "ttft_p95_s": 2.17, "ttft_max_s": 2.17, "agg_prefill_tps": 51602, "req_per_min": 23.6},
+      "c2": {"n": 20, "prompt_tokens_mean": 131075, "ttft_p50_s": 3.82, "ttft_p95_s": 4.42, "ttft_max_s": 4.46, "agg_prefill_tps": 52276, "req_per_min": 23.9},
+      "c4": {"n": 20, "prompt_tokens_mean": 131073, "ttft_p50_s": 7.80, "ttft_p95_s": 8.93, "ttft_max_s": 9.08, "agg_prefill_tps": 53596, "req_per_min": 24.5},
+      "c8": {"n": 24, "prompt_tokens_mean": 131078, "ttft_p50_s": 16.13, "ttft_p95_s": 17.71, "ttft_max_s": 18.12, "agg_prefill_tps": 55348, "req_per_min": 25.3},
+      "c16": {"n": 32, "prompt_tokens_mean": 131077, "ttft_p50_s": 33.13, "ttft_p95_s": 35.24, "ttft_max_s": 35.78, "agg_prefill_tps": 56935, "req_per_min": 26.1},
+      "c32": {"n": 32, "prompt_tokens_mean": 131075, "ttft_p50_s": 65.91, "ttft_p95_s": 71.56, "ttft_max_s": 72.49, "agg_prefill_tps": 57517, "req_per_min": 26.3}
     }
   },
   "lmx_bench_no_think": {
