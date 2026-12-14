@@ -1,0 +1,130 @@
+diff --git a/helios/src/frontend/deepseek.rs b/helios/src/frontend/deepseek.rs
+index 3fd016c..0d88037 100644
+--- a/helios/src/frontend/deepseek.rs
++++ b/helios/src/frontend/deepseek.rs
+@@ -90,6 +90,14 @@ fn tool_arguments(value: &Json) -> Result<String> {
+     serde_json::to_string(&parsed).map_err(|e| invalid(e.to_string()))
+ }
+ 
++fn spike_default_thinking_off() -> bool {
++    static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *OFF.get_or_init(|| {
++        std::env::var("FLARE_SPIKE_DEFAULT_THINKING")
++            .is_ok_and(|value| value.trim().eq_ignore_ascii_case("off"))
++    })
++}
++
+ fn conversation(
+     frontend: &Frontend,
+     messages: &[Json],
+@@ -98,6 +106,23 @@ fn conversation(
+     if messages.is_empty() {
+         return Err(invalid("cannot encode an empty conversation"));
+     }
++    // PureTensor trial patch 2026-12-10 (not upstream behaviour): `thinking` (boolean) is accepted as an
++    // alias of `enable_thinking`, and FLARE_SPIKE_DEFAULT_THINKING=off makes a request that names no
++    // thinking control (thinking_mode, enable_thinking, reasoning_effort) run without thinking.
++    let aliased;
++    let options = if options.get("thinking").is_some_and(Json::is_boolean) {
++        let mut copy = options.clone();
++        if let Some(value) = copy.remove("thinking") {
++            copy.entry("enable_thinking").or_insert(value);
++        }
++        aliased = copy;
++        &aliased
++    } else {
++        options
++    };
++    let request_names_thinking = ["thinking_mode", "enable_thinking", "reasoning_effort"]
++        .iter()
++        .any(|key| options.get(*key).is_some_and(|value| !value.is_null()));
+     for key in options.keys() {
+         if matches!(
+             key.as_str(),
+@@ -126,6 +151,10 @@ fn conversation(
+         merged.extend(options.clone());
+         merged
+     };
++    if !request_names_thinking && spike_default_thinking_off() {
++        options.remove("thinking_mode");
++        options.insert("enable_thinking".into(), false.into());
++    }
+     for key in options.keys() {
+         if !matches!(
+             key.as_str(),
+diff --git a/helios/src/server/config.rs b/helios/src/server/config.rs
+index 4d35773..c20bb71 100644
+--- a/helios/src/server/config.rs
++++ b/helios/src/server/config.rs
+@@ -273,6 +273,28 @@ impl Bootstrap {
+                             error,
+                         ))
+                     })?;
++                // PureTensor patch (not upstream): widen temperature range via env var.
++                let mut sampling_ranges = sampling_ranges;
++                let mut sampling_defaults = sampling_defaults;
++                if let Ok(spec) = std::env::var("FLARE_SPIKE_TEMPERATURE_RANGE") {
++                    let parts: Vec<f32> = spec
++                        .split(',')
++                        .filter_map(|value| value.trim().parse().ok())
++                        .collect();
++                    if parts.len() != 2 {
++                        return Err("FLARE_SPIKE_TEMPERATURE_RANGE must be min,max".into());
++                    }
++                    sampling_ranges.temperature = Some(crate::model::SamplingRange {
++                        min: parts[0],
++                        max: parts[1],
++                    });
++                }
++                if let Ok(value) = std::env::var("FLARE_SPIKE_DEFAULT_TEMPERATURE") {
++                    sampling_defaults.temperature = value
++                        .trim()
++                        .parse()
++                        .map_err(|_| "FLARE_SPIKE_DEFAULT_TEMPERATURE must be a number")?;
++                }
+                 sampling_ranges.validate(&sampling_defaults)?;
+                 (sampling_defaults, sampling_ranges)
+             };
+diff --git a/helios/src/server/http.rs b/helios/src/server/http.rs
+index da35742..e4cf4e3 100644
+--- a/helios/src/server/http.rs
++++ b/helios/src/server/http.rs
+@@ -936,18 +936,28 @@ pub(super) async fn generate(
+         return rejection(&state, protocol, &id, "admission", failure);
+     }
+ 
+-    if protocol == Protocol::Messages
+-        && request
++    if protocol == Protocol::Messages {
++        // PureTensor patch (not upstream): FLARE_SPIKE_ANTHROPIC_VERSION_OPTIONAL=1 accepts missing header.
++        static OPTIONAL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++        let optional = *OPTIONAL.get_or_init(|| {
++            std::env::var("FLARE_SPIKE_ANTHROPIC_VERSION_OPTIONAL").is_ok_and(|v| v.trim() == "1")
++        });
++        let version = request
+             .headers()
+             .get("anthropic-version")
+-            .and_then(|v| v.to_str().ok())
+-            != Some("2023-06-01")
+-    {
+-        return error(
+-            protocol,
+-            StatusCode::BAD_REQUEST,
+-            "anthropic-version must be 2023-06-01",
+-        );
++            .map(|v| v.to_str().ok());
++        let accepted = match version {
++            Some(Some("2023-06-01")) => true,
++            None => optional,
++            _ => false,
++        };
++        if !accepted {
++            return error(
++                protocol,
++                StatusCode::BAD_REQUEST,
++                "anthropic-version must be 2023-06-01",
++            );
++        }
+     }
+     let encoding = request
+         .headers()

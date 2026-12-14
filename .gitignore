@@ -1,0 +1,6 @@
+__pycache__/
+*.log
+*.bmx.gz
+build/
+cores/
+hf-cache/

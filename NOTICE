@@ -1,0 +1,9 @@
+This repository contains scripts, configuration, and an opt-in compatibility patch
+for serving DeepSeek-V4.1-Flash-1214 on four NVIDIA RTX PRO 6000 Blackwell Max-Q GPUs.
+
+Third-party components:
+- DeepSeek-V4.1-Flash-1214 weights: DeepSeek AI (MIT License)
+  https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
+- NVIDIA Hyperflare ("Flare") runtime and Ignition preparation toolkit:
+  NVIDIA Corporation & Flare community contributors (Apache-2.0 License)
+  https://github.com/NVIDIA/hyperflare-inference

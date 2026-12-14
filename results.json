@@ -1,0 +1,94 @@
+{
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "core_repo": "PureTensorAI/DeepSeek-V4.1-Flash-1214-FLARE",
+  "core_revision": "gb202",
+  "publisher_namespace": "PureTensorAI",
+  "publisher_fingerprint_sha256": "8df015fa69db57a53f193dcdd230af31580979b412b4960ebe7c07e11ac76a59",
+  "engine": "NVIDIA/hyperflare-inference",
+  "engine_commit": "2b4676dafdd9d8b50c1fecf5287e5089c901dc6d",
+  "recipes_commit": "07fa087d23",
+  "v074_compatible": true,
+  "measured_date_utc": "2026-12-14",
+  "hardware": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX (32 cores)",
+    "ram_gib": 512,
+    "gpus": "4x NVIDIA RTX PRO 6000 Blackwell Max-Q (96 GiB GDDR7, 325 W stock cap, PCIe 5.0 x16, no NVLink)",
+    "driver": "620.70.10",
+    "os": "Ubuntu 26.04.1 LTS"
+  },
+  "core_specs": {
+    "architecture": "sm_120",
+    "tp": 4,
+    "context_tokens": 1048576,
+    "max_concurrency": 64,
+    "prefill_chunk_size": 16384,
+    "mtp_draft_tokens": 7,
+    "speculative_token_capacity": 256,
+    "graphs_per_rank": 144,
+    "autotuned_kernels": 2281,
+    "package_size_gib": 483,
+    "engram_gib": 188.8,
+    "kv_tokens_minus_13g": 5242880,
+    "kv_tokens_minus_2g": 18517504,
+    "cold_boot_s_v074_disk_engram": 25.1,
+    "cold_boot_s_main_ram_engram_64g_prefix": 27.8
+  },
+  "bmx_suite_1": {
+    "prod_stock_a35_bal_ew0_minus13g": {
+      "clocks": "+0/+0 MHz, auto fans, 325 W",
+      "c1_tps": 691,
+      "c8_tps": 1825,
+      "c16_tps": 2619,
+      "c32_tps": 3706,
+      "c64_tps": 4666,
+      "ctx32k_tps": 841,
+      "ctx128k_tps": 288
+    },
+    "prod_stock_a10_bal_ew005_minus13g": {
+      "clocks": "+0/+0 MHz, auto fans, 325 W",
+      "c1_tps": 701,
+      "c8_tps": 1823,
+      "c16_tps": 2598,
+      "c32_tps": 3741,
+      "c64_tps": 4650,
+      "ctx32k_tps": 864,
+      "ctx128k_tps": 286
+    },
+    "tuned_oc_400_3000_minus2g": {
+      "clocks": "+400 core / +3000 mem MHz, 100% fans, 325 W stock cap, 0 Xids",
+      "c1_tps": 715,
+      "c8_tps": 1910,
+      "c16_tps": 2695,
+      "c32_tps": 3822,
+      "c64_tps": 4861,
+      "ctx32k_tps": 882,
+      "ctx128k_tps": 311
+    }
+  },
+  "lmx_bench_no_think": {
+    "prod_stock_minus13g": {
+      "code_v1": {"decode_tps": 607.6, "peak_tps": 630.9, "ttft_ms": 41.4, "accept_len": 4.94},
+      "long_2_7k": {"decode_tps": 609.8, "peak_tps": 634.5, "prefill_tps": 26882.1, "ttft_ms": 68.3, "accept_len": 4.93},
+      "fraser_webhook": {"decode_tps": 631.9, "peak_tps": 657.0, "prefill_tps": 29514.0, "ttft_ms": 90.7, "accept_len": 5.07},
+      "reasoning_v1": {"decode_tps": 345.7, "peak_tps": 376.1, "ttft_ms": 42.1, "accept_len": 2.72},
+      "L32K": {"in_tokens": 32246, "decode_tps": 620.7, "peak_tps": 654.7, "prefill_tps": 58465.2, "ttft_ms": 551.5, "accept_len": 5.02},
+      "L128K": {"in_tokens": 128866, "decode_tps": 613.5, "peak_tps": 647.8, "prefill_tps": 60828.0, "ttft_ms": 2118.6, "accept_len": 5.02}
+    },
+    "tuned_oc_400_3000_minus2g": {
+      "code_v1": {"decode_tps": 668.5, "peak_tps": 725.0, "ttft_ms": 40.3, "accept_len": 4.95},
+      "long_2_7k": {"decode_tps": 664.4, "peak_tps": 705.0, "prefill_tps": 27868.4, "ttft_ms": 65.8, "accept_len": 4.89},
+      "fraser_webhook": {"decode_tps": 677.5, "peak_tps": 706.9, "prefill_tps": 30748.0, "ttft_ms": 87.1, "accept_len": 4.94},
+      "reasoning_v1": {"decode_tps": 402.6, "peak_tps": 409.4, "ttft_ms": 41.1, "accept_len": 2.87},
+      "L32K": {"in_tokens": 32243, "decode_tps": 698.7, "peak_tps": 731.9, "prefill_tps": 64889.2, "ttft_ms": 496.9, "accept_len": 5.14},
+      "L128K": {"in_tokens": 128872, "decode_tps": 692.6, "peak_tps": 707.4, "prefill_tps": 64032.4, "ttft_ms": 2012.5, "accept_len": 5.17}
+    }
+  },
+  "live_48k_coding_task": {
+    "prod_stock_minus13g": {"prompt_tokens": 47985, "completion_tokens": 1600, "ttft_s": 0.81, "prefill_tps": 59292, "e2e_tps": 539.3, "sustained_tps": 741.6, "peak_1s_tps": 789.1},
+    "tuned_oc_400_3000_minus2g": {"prompt_tokens": 47985, "completion_tokens": 1600, "ttft_s": 0.76, "prefill_tps": 62808, "e2e_tps": 545.8, "sustained_tps": 738.5, "peak_1s_tps": 824.7}
+  },
+  "cold_prefill_145k": {
+    "prod_stock_minus13g": {"prompt_tokens": 145621, "prompt_ms": 2311.6, "prefill_tps": 62995},
+    "tuned_oc_400_3000_minus2g": {"prompt_tokens": 145620, "prompt_ms": 2169.7, "prefill_tps": 67116}
+  }
+}
